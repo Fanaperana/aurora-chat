@@ -70,10 +70,17 @@ export const register: Register = on => {
   let startedAt = 0
 
   on('session.start', async ($, e, next) => {
-    await $.ui.backdrop({
-      id: BACKDROP,
-      glass: { blur: 6, tint: 'rgb(21, 22, 30)', opacity: 0.84 },
-    })
+    // The background is cosmetic: a build that refuses it keeps the rest.
+    try {
+      await $.theme.set({
+        backdrop: {
+          scene: BACKDROP,
+          glass: { blur: 6, tint: 'rgb(21, 22, 30)', opacity: 0.84 },
+        },
+      })
+    } catch {
+      // keep going without the background
+    }
     await $.command.register({
       name: 'statusbar',
       description: 'Switch the status bar style: minimal, labels, pills',
@@ -85,7 +92,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
-    if (e.props.id !== BACKDROP || e.surface !== 'desktop') {
+    if (e.props.scene !== BACKDROP || e.surface !== 'desktop') {
       return next(e)
     }
     const { Svg } = $.ui.resolve(e)

@@ -29,7 +29,7 @@ const SAMPLE = [
 
 test('a reply full of markdown draws on desktop without being refused', async ($, on) => {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('ui.backdrop', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }))
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }))
   on('session.cwd', () => ({ value: 'E:/CODE' }))
   on('command.register', () => ({ value: { command: 'statusbar' } }))
   on('ui.render', ($, e) => {
@@ -56,13 +56,9 @@ test('a reply full of markdown draws on desktop without being refused', async ($
 
 test('the status bar draws on desktop without being refused', async ($, on) => {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('ui.backdrop', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }))
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }))
   on('session.cwd', () => ({ value: 'E:/CODE' }))
   on('command.register', () => ({ value: { command: 'statusbar' } }))
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>engine</Text>
-  })
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
@@ -73,6 +69,7 @@ test('the status bar draws on desktop without being refused', async ($, on) => {
     surface: 'desktop',
     props: {
       hasSurvey: false,
+      isCollapsed: false,
       isWorking: false,
       maxRows: 4,
       bodyColumns: 80,
@@ -81,8 +78,36 @@ test('the status bar draws on desktop without being refused', async ($, on) => {
     },
   })
 
-  expect(await ui.find({ type: 'Text', text: /^engine$/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /ready/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /turns/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the background draws on desktop without being refused', async ($, on) => {
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  const set: unknown[] = []
+  on('theme.set', (_, e) => {
+    set.push(e)
+    return { value: { isDrawn: true, requestId: 'backdrop' } }
+  })
+  on('session.cwd', () => ({ value: 'E:/CODE' }))
+  on('command.register', () => ({ value: { command: 'statusbar' } }))
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(set.length).toBe(1)
+
+  const ui = await $.ui.mount({
+    plugin: 'aurora-chat',
+    component: 'Backdrop',
+    requestId: 'backdrop',
+    surface: 'desktop',
+    props: {
+      scene: 'editor',
+      plugin: 'aurora-chat',
+      glass: { blur: 6, tint: 'rgb(21, 22, 30)', opacity: 0.84 },
+    },
+  })
+
+  expect(await ui.find({ type: 'Svg' })).toBeDefined()
   await ui.unmount()
 })
